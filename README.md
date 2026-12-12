@@ -26,7 +26,7 @@ You're welcome to use this as the starting point for your own homepage.
    - `SITE.visitors.endpoint`: leave this empty. The page then shows made-up sample data and sends nothing anywhere. (My counter runs on a separate Cloudflare Worker that isn't part of this repo.)
    - `LIFE`: the chapters, habits and personal bests on the timeline.
 
-   Also update the page text in [`index.html`](index.html): the title, description, About page and links.
+   Also update the page text in [`index.html`](index.html): the title, description, About page and links. Replace `og.png`, the picture shown when the site is shared (1200 × 630), and the address in its `og:image` tag.
 3. Turn on GitHub Pages for the repo, serving from the root of `main`.
 
 To try it locally, run any static file server, for example `python3 -m http.server`, then open http://localhost:8000.
