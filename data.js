@@ -105,10 +105,24 @@ window.SITE = {
     ],
   },
 
-  // The little me who walks the timeline from its start to "now". Each frame is 12 × 17:
-  // "#" = ink, "o" = paper, "." = see-through. The frames take turns while walking; the last one
-  // is also the standing pose. Remove this to leave the walker out.
+  // The little me who walks the timeline from its start to "now", then over to whatever you point at.
+  // Each frame is 12 × 17 and faces right: "#" = ink, "o" = paper, "." = see-through. The frames take
+  // turns while walking; the last one is also the standing pose. Remove this to leave the walker out.
+  // `eye` is the pixel [across, down] that shuts when it blinks, and when it dozes off at night.
+  // `umbrella` goes up when it is raining or snowing at `weather` above: `at` is where its top left sits,
+  // counted from the sprite's top left (so above the head is negative). Remove either to go without.
   walker: {
+    eye: [6, 8],
+    umbrella: {
+      at: [-2, -5],
+      rows: [
+        '.......#.......',
+        '...#########...',
+        '.#############.',
+        '###############',
+        '.......#.......',
+      ],
+    },
     frames: [
       [
         '...##.##....',

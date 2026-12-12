@@ -96,6 +96,7 @@
   const CHAPTER_FILL = ['tl-p1', 'tl-p2', 'tl-p3', 'tl-p4', 'tl-p5'];
   const HABIT_DASH = ['6 2', '2 2', '8 2 2 2', '4 4'];
   const FADE_MS = 450;
+  const SETTLE_MS = 200;               // a pointer merely passing over the chart does not send the walker anywhere
 
   // Drawn at the SVG's real width, so text is always its CSS size (no scaling).
   function geometry(width) {
@@ -106,19 +107,36 @@
   }
 
   /* The little me (SITE.walker) who walks the axis from the start of the timeline to "now" each time
-   * it plays, then stands by the cursor. Drawn in 2 px pixels like the rest; the position snaps to them.
-   * With reduced motion it is simply standing there. Survives rebuilds: a resize mid-walk carries on. */
+   * it plays, then stands by the cursor. After that it walks over to whatever is being looked at, and
+   * stays there. Drawn in 2 px pixels like the rest; the position snaps to them. The sprite faces
+   * right, and is mirrored to walk left. With reduced motion it is simply standing where it should be.
+   * Survives rebuilds: a resize mid-walk carries on.
+   *
+   * It has a little life of its own, too. It blinks (`eye`). It puts up an umbrella when it is raining
+   * or snowing where I am (`umbrella`). And at night it dozes off once it has stood still for a while,
+   * and wakes the moment it is sent somewhere. None of this needs anything from the visitor. */
   const WALK_PX = 2;
   const STEP_MS = 160;                 // one frame of the walk
+  const BLINK_MS = 150;                // eyes shut for this long, every few seconds
+  const DOZE_MS = 8000;                // at night: asleep after standing still this long
+  const HEADROOM = 5;                  // rows kept clear above the head, for the "z" (and most umbrellas)
+  const ZED = ['####', '..#.', '.#..', '####']; // "z", drawn above the head while asleep
+  const ZED_AT = [8, -5];              // its top left, in the sprite's pixels (never mirrored: a z stays a z)
   function createWalker(sprite) {
     const frames = (sprite && Array.isArray(sprite.frames) ? sprite.frames : []).filter(f => Array.isArray(f) && f.length);
     const w = frames.length ? Math.max(...frames.flat().map(r => r.length)) * WALK_PX : 0;
     const h = frames.length ? Math.max(...frames.map(f => f.length)) * WALK_PX : 0;
-    let node = null, poses = [], from = 0, to = 0, feet = 0;
-    let shown = false, p = 1, walked = 0, ms = 0, raf = 0, last = 0;
+    const eye = frames.length && Array.isArray(sprite.eye) && sprite.eye.every(Number.isFinite) ? sprite.eye : null;
+    const cover = frames.length && sprite.umbrella && Array.isArray(sprite.umbrella.rows) && sprite.umbrella.rows.length ? sprite.umbrella : null;
+    const coverAt = cover && Array.isArray(cover.at) && cover.at.every(Number.isFinite) ? cover.at : [0, -HEADROOM];
+    const room = Math.max(eye ? HEADROOM : 0, cover ? -coverAt[1] : 0, 0) * WALK_PX;
+    let node = null, poses = [], lid = null, brolly = null, zed = null, from = 0, to = 0, feet = 0;
+    // `p` is where it stands and `goal` where it is headed, both as a share of the way from `from` to `to`.
+    let shown = false, p = 1, goal = 1, facing = 1, walked = 0, ms = 0, raf = 0, last = 0;
+    let wet = false, night = false, asleep = false, shut = false, dozeTimer = 0, blinkTimer = 0;
 
-    // One frame as runs of ink and paper pixels.
-    function pose(rows) {
+    // A bitmap as runs of ink ("#") and paper ("o") pixels, with its top left at (dx, dy) sprite pixels.
+    function bitmap(rows, dx = 0, dy = 0) {
       const g = svgEl('g');
       rows.forEach((row, y) => {
         for (let x = 0; x < row.length; x++) {
@@ -126,7 +144,7 @@
           if (c !== '#' && c !== 'o') continue;
           let end = x;
           while (row[end + 1] === c) end++;
-          g.append(svgEl('rect', { class: c === '#' ? 'tl-me-ink' : 'tl-me-paper', x: x * WALK_PX, y: y * WALK_PX, width: (end - x + 1) * WALK_PX, height: WALK_PX }));
+          g.append(svgEl('rect', { class: c === '#' ? 'tl-me-ink' : 'tl-me-paper', x: (x + dx) * WALK_PX, y: (y + dy) * WALK_PX, width: (end - x + 1) * WALK_PX, height: WALK_PX }));
           x = end;
         }
       });
@@ -135,42 +153,108 @@
     function place() {
       if (!node) return;
       const x = from + Math.round(p * Math.max(0, to - from) / WALK_PX) * WALK_PX;
-      node.setAttribute('transform', `translate(${x} ${feet - h})`);
+      node.setAttribute('transform', facing < 0 ? `translate(${x + w} ${feet - h}) scale(-1 1)` : `translate(${x} ${feet - h})`);
       node.setAttribute('visibility', shown ? 'visible' : 'hidden');
-      const f = p < 1 ? Math.floor(walked / STEP_MS) % poses.length : poses.length - 1;
+      const f = p !== goal ? Math.floor(walked / STEP_MS) % poses.length : poses.length - 1;
       poses.forEach((g, i) => g.setAttribute('visibility', i === f ? 'inherit' : 'hidden'));
+      if (lid) lid.setAttribute('visibility', shut || asleep ? 'inherit' : 'hidden');
+      if (brolly) brolly.setAttribute('visibility', wet ? 'inherit' : 'hidden');
+      // No "z" under an umbrella: there is no room, and closed eyes say enough.
+      zed.setAttribute('transform', `translate(${x} ${feet - h})`);
+      zed.setAttribute('visibility', shown && asleep && !(wet && brolly) ? 'visible' : 'hidden');
+    }
+    // Standing still: at night, start nodding off. By day, be awake.
+    function rest() {
+      clearTimeout(dozeTimer);
+      dozeTimer = 0;
+      if (!night) { if (asleep) { asleep = false; place(); } return; }
+      if (eye && shown && !asleep && p === goal) dozeTimer = setTimeout(() => { dozeTimer = 0; asleep = true; place(); }, DOZE_MS);
+    }
+    function blinkSoon() {
+      clearTimeout(blinkTimer);
+      if (!eye) return;
+      blinkTimer = setTimeout(() => {
+        if (shown && !asleep && !shut && !reduceMotion.matches && !document.hidden) {
+          shut = true;
+          place();
+          setTimeout(() => { shut = false; place(); }, BLINK_MS);
+        }
+        blinkSoon();
+      }, 2500 + Math.random() * 3500);
     }
     function tick(now) {
       const dt = last ? Math.min(100, now - last) : 0;
       last = now;
       walked += dt;
-      p = Math.min(1, p + dt / ms);
+      const step = dt / ms, left = goal - p;
+      p = Math.abs(left) <= step ? goal : p + Math.sign(left) * step;
       place();
-      raf = p < 1 ? requestAnimationFrame(tick) : 0;
+      if (p !== goal) { raf = requestAnimationFrame(tick); return; }
+      raf = 0;
+      rest();
+    }
+    // Set off for `goal` from wherever it is standing (or walking: the stride carries on).
+    function head() {
+      const walking = raf !== 0;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (goal !== p) {
+        facing = goal < p ? -1 : 1;
+        clearTimeout(dozeTimer);
+        dozeTimer = 0;
+        asleep = false;
+      }
+      if (reduceMotion.matches || !(ms > 0)) p = goal;
+      if (p === goal) { place(); rest(); return; }
+      if (!walking) { walked = 0; last = 0; }
+      place();
+      raf = requestAnimationFrame(tick);
     }
     return {
-      height: h,
+      // How much room it needs above the axis, head to toe and whatever it may hold over its head.
+      height: h ? h + room : 0,
       // Called by each build: where the axis runs and where its feet go, in the SVG's units.
       mount(layer, x0, x1, y) {
         if (!frames.length) return;
         from = x0; to = x1 - w; feet = y;
+        // The whole axis takes this long. Faster across a wide timeline, but never a sprint or a crawl.
+        ms = clamp(Math.max(0, to - from) / 160, 2.5, 5) * 1000;
         node = svgEl('g', { class: 'tl-me', 'aria-hidden': 'true', 'shape-rendering': 'crispEdges' });
-        poses = frames.map(pose);
+        poses = frames.map(rows => bitmap(rows));
         node.append(...poses);
-        layer.append(node);
+        // A closed eye: paper over the top half of the eye's pixel, leaving a thin line.
+        lid = eye ? svgEl('rect', { class: 'tl-me-paper', x: eye[0] * WALK_PX, y: eye[1] * WALK_PX, width: WALK_PX, height: WALK_PX / 2 }) : null;
+        brolly = cover ? bitmap(cover.rows, coverAt[0], coverAt[1]) : null;
+        if (lid) node.append(lid);
+        if (brolly) node.append(brolly);
+        zed = bitmap(ZED, ZED_AT[0], ZED_AT[1]);
+        zed.setAttribute('class', 'tl-me tl-me-zed');
+        zed.setAttribute('aria-hidden', 'true');
+        layer.append(node, zed);
         place();
       },
+      // The opening walk: from the start of the axis to "now".
       walk() {
         if (!frames.length) return;
+        if (!shown) blinkSoon();
         shown = true;
-        cancelAnimationFrame(raf);
-        raf = 0;
-        if (reduceMotion.matches) { p = 1; place(); return; }
-        // Faster across a wide timeline, but never a sprint or a crawl.
-        ms = clamp(Math.max(0, to - from) / 160, 2.5, 5) * 1000;
-        p = 0; walked = 0; last = 0;
+        p = 0; goal = 1;
+        head();
+      },
+      // Walk over to stand at `x` on the axis (the SVG's units), at the same pace.
+      go(x) {
+        if (!frames.length || !shown || to <= from) return;
+        goal = clamp((x - w / 2 - from) / (to - from), 0, 1);
+        head();
+      },
+      // What it is like outside where I am: { wet, night }.
+      weather(state) {
+        if (!frames.length) return;
+        const was = night;
+        wet = !!(state && state.wet);
+        night = !!(state && state.night);
         place();
-        raf = requestAnimationFrame(tick);
+        if (night !== was) rest();
       },
     };
   }
@@ -182,6 +266,7 @@
     let life = null;
     let lastW = 0;
     let stripTimer = 0;
+    let goTimer = 0;         // the walker sets off only once the pointer has settled on something
     const seen = new Set();  // keys already revealed once
     const walker = createWalker(SITE.walker);
 
@@ -200,16 +285,19 @@
         'Each bar is a chapter. The dashed lines are habits I’ve kept since before 2020.', null, false);
     }
     function clear() {
+      clearTimeout(goTimer);
       svg.classList.remove('dim');
       svg.querySelectorAll('.on, .lit').forEach(n => n.classList.remove('on', 'lit'));
       resetLens();
     }
-    function highlight(lit, on, kicker, title, meta, more) {
+    // `at` is where on the axis this happened, if it has a place in time: the walker goes and stands there.
+    function highlight(lit, on, kicker, title, meta, more, at) {
       clear();
       svg.classList.add('dim');
       for (const n of lit) n.classList.add('lit');
       on.classList.add('on');
       setLens(kicker, title, meta, more);
+      if (at != null) goTimer = setTimeout(() => walker.go(at), SETTLE_MS);
     }
     function examine(node, show, label) {
       node.setAttribute('tabindex', '0');
@@ -325,7 +413,7 @@
 
         const lit = [g];
         const count = leaves.length > 1 ? ' The ticks above the bar have more.' : '';
-        examine(g, () => highlight(lit, g, `Chapter · ${span}`, ch.name, `${ch.blurb || ''}${count}`.trim(), ch.more),
+        examine(g, () => highlight(lit, g, `Chapter · ${span}`, ch.name, `${ch.blurb || ''}${count}`.trim(), ch.more, (xs + xe) / 2),
           `${ch.name}, ${span}. ${ch.blurb || ''}${leaves.length > 1 ? ` Includes ${leaves.map(l => l.title).join(', ')}.` : ''}`);
 
         // Details are small ticks above the bar. Pointer users can poke them; keyboard and
@@ -344,7 +432,7 @@
           layers.leaves.append(node);
           lit.push(node);
           track(node, `leaf:${ch.key}:${leaf.title}`, 220 + i * 80 + j * 30);
-          const show = () => highlight(lit, node, leaf.year || span, leaf.title, leaf.text || '', ch.more);
+          const show = () => highlight(lit, node, leaf.year || span, leaf.title, leaf.text || '', ch.more, lx);
           node.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(); });
           node.addEventListener('click', e => { e.stopPropagation(); show(); });
         });
@@ -384,7 +472,7 @@
         (vine.g._marks ||= []).push(g);
         track(g, `mark:${mark.vine}:${mark.date}`, 520 + i * 60);
         const when = fmtDate.format(date);
-        examine(g, () => highlight([vine.g, g], g, `Personal best · ${when}`, mark.title, mark.text || ''),
+        examine(g, () => highlight([vine.g, g], g, `Personal best · ${when}`, mark.title, mark.text || '', null, x),
           `Personal best, ${when}: ${mark.title}. ${mark.text || ''}`);
       });
 
@@ -440,6 +528,8 @@
         wantShow = true;
         if (started === null && items.length) start();
       },
+      // What it is like outside where I am, for the walker: { wet, night }.
+      weather(state) { walker.weather(state); },
       replay() {
         if (!items.length) return;
         clear();
@@ -1207,7 +1297,8 @@
       });
   }
 
-  function createSky() {
+  // `tell`, if given, hears what it is like outside each time a reading is shown: { wet, night }.
+  function createSky(tell) {
     const host = document.querySelector('[data-sky]');
     const cfg = SITE.weather;
     const list = document.querySelector('[data-now]');
@@ -1258,6 +1349,7 @@
 
     const show = (now, note = '') => {
       const d = window.createWeather.describe(now.code);
+      if (tell) tell({ wet: !!d && (d.rain > 0 || d.snow > 0), night: !isDayNow(now) });
       if (!d) { text.textContent = place; toggle.hidden = true; return; }
       const t = Number(now.temp);
       const temp = Number.isFinite(t) && now.temp !== null ? `${Math.round(t)}°C (${Math.round(t * 9 / 5 + 32)}°F), ` : '';
@@ -1315,7 +1407,7 @@
   document.getElementById('replay')?.addEventListener('click', () => timeline.replay());
   const visitors = createVisitors(document.querySelector('[data-visitors]'));
   countVisit();
-  const weather = createSky();
+  const weather = createSky(state => timeline.weather(state));
 
   const TITLES = { '': SITE.name || 'Home' };
   for (const [key, label] of PAGES) TITLES[key] = `${label} · ${SITE.name}`;

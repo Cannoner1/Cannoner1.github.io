@@ -6,7 +6,7 @@ A small personal index drawn in 1-bit: black ink on white paper, or white on bla
 
 ## What's on it
 
-- **Timeline.** An interactive chart of chapters, habits and personal bests since 2020.
+- **Timeline.** An interactive chart of chapters, habits and personal bests since 2020. A little pixel me walks along it and goes to stand at whatever you point at. It blinks, puts up an umbrella when it is raining or snowing where I am, and dozes off at night.
 - **Now.** What I'm reading, baking, riding and thinking about, plus the live weather where I am.
 - **Sky.** The top of the front page shows the current weather in my city as pixel rain, drizzle, snow, fog, clouds, thunderstorms, or stars on a clear night. Data comes from [Open-Meteo](https://open-meteo.com/).
 - **Reading, Kitchen, Chapters.** A bookshelf, recipes I make, and where I've been.
@@ -31,7 +31,7 @@ You're welcome to use this as the starting point for your own homepage.
 
 To try it locally, run any static file server, for example `python3 -m http.server`, then open http://localhost:8000.
 
-To preview each kind of sky, add `?weather=` to the URL with one of: `rain`, `drizzle`, `heavy-rain`, `snow`, `heavy-snow`, `storm`, `fog`, `cloudy`, `overcast`, `clear-night`.
+To preview each kind of sky, add `?weather=` to the URL with one of: `rain`, `drizzle`, `heavy-rain`, `snow`, `heavy-snow`, `storm`, `fog`, `cloudy`, `overcast`, `clear-night`. The walker follows the preview too: an umbrella in rain or snow, and asleep after a few seconds of standing still under `clear-night`.
 
 ## Credit
 
