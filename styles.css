@@ -443,6 +443,13 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
   .vis-country, .vis-rest { grid-template-columns: 12px minmax(64px, 7.5em) minmax(0, 1fr) 5.5ch; gap: 8px; font-size: 13px; }
 }
 
+/* Phones: tighten the menu and spread it edge to edge, so all five pages sit on one row
+ * (down to 360 px wide; narrower wraps). */
+@media (max-width: 420px) {
+  .site-nav { flex-basis: calc(100% + 6px); justify-content: space-between; gap: 0; margin: 0 -3px; }
+  .site-nav a { padding: 0 3px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
