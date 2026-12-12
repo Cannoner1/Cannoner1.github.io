@@ -13,7 +13,7 @@ A small personal index drawn in 1-bit: black ink on white paper, or white on bla
 - **Visitors.** A dot-matrix globe of where visitors come from, with a live visit counter.
 - A pixel-art portrait, a dark mode switch, and support for reduced motion.
 
-There is no build step and there are no dependencies: plain HTML, CSS and JavaScript.
+There is no build step and there are no dependencies: plain HTML, CSS and JavaScript. The fonts are served from the [`fonts`](fonts) folder, so the page never waits on a font service.
 
 ## Use it for your own site
 
@@ -47,4 +47,6 @@ And if you like it, a ⭐ on [this repo](https://github.com/xinrui-z/xinrui-z.gi
 
 The code is released under the [MIT License](LICENSE). Keep the copyright notice in your copy.
 
-My personal content is not part of that license and stays mine. That covers my writing, the details in `data.js`, and the pixel portrait and walker. Please replace it with your own.
+The fonts in [`fonts`](fonts) are not mine and are not under the MIT License: IBM Plex Mono, Jersey 15, Pixelify Sans and Silkscreen are each under the SIL Open Font License, included as [`fonts/OFL.txt`](fonts/OFL.txt).
+
+My personal content is not part of that license and stays mine. That covers my writing, the details in `data.js`, the pixel portrait and walker, and `og.png`. Please replace it with your own.
