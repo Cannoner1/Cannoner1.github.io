@@ -59,21 +59,21 @@
           <span class="fig-label">Timeline</span>
           <span class="figure-rule" aria-hidden="true"></span>
           <span class="fig-range">2020 → now</span>
-          <button id="replay" class="replay" type="button" aria-label="Play the timeline again" title="Play it again">↻</button>
         </div>
         <svg id="timeline" viewBox="0 0 900 400" role="group" aria-label="My timeline, from 2020 to now. Use Tab to move through chapters, habits, and personal bests."></svg>
+        <p class="tl-habits" hidden></p>
         <ul class="tl-legend" aria-hidden="true">
           <li><span class="key key-bar pat-1"></span>chapter</li>
-          <li><span class="key key-tick"></span>detail</li>
           <li><span class="key key-dash"></span>habit</li>
           <li><span class="key key-mark"></span>personal best</li>
-          <li class="tl-hint">Tap anything for details.</li>
+          <li class="tl-hint"><span class="by-hover">Hover over</span><span class="by-tap">Tap</span> anything for details.</li>
         </ul>
         <figcaption class="lens" id="lens">
           <button class="lens-close" type="button" aria-label="Close">×</button>
           <p class="lens-kicker">Up close</p>
           <p class="lens-title">Hover over or tap the timeline.</p>
-          <p class="lens-meta">Each bar is a chapter. The dashed lines are habits I’ve kept since before 2020.</p>
+          <p class="lens-meta"></p>
+          <ul class="lens-list" hidden></ul>
           <a class="lens-more" href="#/" hidden></a>
         </figcaption>
       </figure>

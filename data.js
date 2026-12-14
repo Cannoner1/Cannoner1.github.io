@@ -186,12 +186,15 @@ window.SITE = {
  * The timeline on the front page, and the Chapters page.
  * - Time runs left to right, from `start` to today.
  * - Each chapter (`limbs`) is a bar from `start` to `end` ('now' keeps it open).
- *   Its leaves are the small ticks above the bar. `more` links the chapter to a page.
+ *   Its leaves are listed under it when you point at the bar (two or more of them; a lone leaf
+ *   would only repeat the blurb). A leaf's `year` is shown unless it is the chapter's `span`.
+ *   `more` links the chapter to a page.
  * - `page` is how the chapter reads on the Chapters page (newest first):
  *   `label` and `title` form the heading, `when` sits under it, then `text`, then an optional
  *   `list` of [when, text] rows.
- * - Vines are long-running habits, drawn as dashed lines under the axis. They began before
- *   `start`, so they run off the left edge.
+ * - Vines are long-running habits. Each is named in one line under the chart, and a habit with a
+ *   personal best also gets a dashed line under the axis. They began before `start`, so the lines
+ *   run off the left edge.
  * - Marks are personal bests, pinned to a habit line on the day they happened.
  */
 window.LIFE = {

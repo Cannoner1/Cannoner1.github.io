@@ -94,7 +94,7 @@
   // Past chapters in time order: checker, stripes, diagonal, sparse dots (the pause), then around again.
   // The open-ended chapter (now) is always solid.
   const CHAPTER_FILL = ['tl-p1', 'tl-p2', 'tl-p3', 'tl-p4', 'tl-p5'];
-  const HABIT_DASH = ['6 2', '2 2', '8 2 2 2', '4 4'];
+  const HABIT_DASH = '6 2';            // one dash for every habit, as in the legend
   const FADE_MS = 450;
   const SETTLE_MS = 200;               // a pointer merely passing over the chart does not send the walker anywhere
 
@@ -273,30 +273,43 @@
     const lensK = lens.querySelector('.lens-kicker');
     const lensT = lens.querySelector('.lens-title');
     const lensM = lens.querySelector('.lens-meta');
+    const lensL = lens.querySelector('.lens-list');
     const lensMore = lens.querySelector('.lens-more');
-    function setLens(kicker, title, meta, more, on = true) {
+    // The habits named under the chart, each one a way into the lens like the chart's own parts.
+    const habits = svg.parentElement.querySelector('.tl-habits');
+    // What the lens says. `list` is [when, text] rows; `when` may be empty.
+    function setLens(info, on = true) {
+      const { kicker = '', title = '', meta = '', list = [], more = null } = info;
       lensK.textContent = kicker; lensT.textContent = title; lensM.textContent = meta;
+      lensL.replaceChildren(...list.map(([when, text]) => {
+        const li = el('li');
+        if (when) li.append(el('span', { class: 'when' }, when));
+        li.append(el('span', {}, text));
+        return li;
+      }));
+      lensL.hidden = !list.length;
       lensMore.hidden = !more;
       if (more) { lensMore.href = more; lensMore.textContent = `More on ${PAGE_NAME[more] || 'this'} →`; }
       lens.classList.toggle('on', on);
     }
+    // At rest, the lens shows the chapter I am in now, so there is something to read without touching anything.
+    let restLens = null;
     function resetLens() {
-      setLens('Up close', 'Hover over or tap the timeline.',
-        'Each bar is a chapter. The dashed lines are habits I’ve kept since before 2020.', null, false);
+      setLens(restLens || { kicker: 'Up close', title: 'Hover over or tap the timeline.' }, false);
     }
     function clear() {
       clearTimeout(goTimer);
       svg.classList.remove('dim');
-      svg.querySelectorAll('.on, .lit').forEach(n => n.classList.remove('on', 'lit'));
+      for (const n of [...svg.querySelectorAll('.on, .lit'), ...(habits ? habits.querySelectorAll('.on') : [])]) n.classList.remove('on', 'lit');
       resetLens();
     }
     // `at` is where on the axis this happened, if it has a place in time: the walker goes and stands there.
-    function highlight(lit, on, kicker, title, meta, more, at) {
+    function highlight(lit, on, info, at) {
       clear();
-      svg.classList.add('dim');
+      if (lit.length) svg.classList.add('dim');
       for (const n of lit) n.classList.add('lit');
       on.classList.add('on');
-      setLens(kicker, title, meta, more);
+      setLens(info);
       if (at != null) goTimer = setTimeout(() => walker.go(at), SETTLE_MS);
     }
     function examine(node, show, label) {
@@ -342,9 +355,8 @@
       const G = geometry(width);
       const { X0, X1, TOP, LANE, W } = G;
       svg.replaceChildren();
-      clear();
       items = [];
-      const r = seeded(20200101);
+      restLens = null;
       const tStart = utc(life.start || '2020-01-01').getTime();
       const tEnd = Date.now();
       const xOf = d => Math.round(X0 + clamp((d.getTime() - tStart) / (tEnd - tStart), 0, 1) * (X1 - X0));
@@ -353,8 +365,11 @@
       const chapters = (life.limbs || [])
         .map(l => ({ ...l, start: utc(l.start), end: l.end === 'now' ? null : utc(l.end) }))
         .sort((a, b) => a.start - b.start);
-      const vines = life.vines || [];
       const marks = life.marks || [];
+      // A habit is a line only once it has a personal best to hold up: a bare line from edge to edge
+      // says nothing the sentence under the chart doesn't. Adding a best to a habit gives it its line.
+      const allVines = life.vines || [];
+      const vines = allVines.filter(v => marks.some(m => m.vine === v.label));
       // Room above the axis for the walker: clear of the last bar, and on narrow screens of the names under it.
       const walkRoom = walker.height ? walker.height + 1 + (G.compact ? 30 : 10) : 0;
       const axisY = TOP + (chapters.length - 1) * LANE + 16 + Math.max(G.AXIS_GAP, walkRoom);
@@ -373,7 +388,7 @@
       svg.append(defs);
 
       const layers = {};
-      for (const name of ['grid', 'rows', 'leaves', 'vines', 'marks', 'walker', 'now']) {
+      for (const name of ['grid', 'rows', 'vines', 'marks', 'walker', 'now']) {
         layers[name] = svgEl('g', { class: `layer-${name}` });
         svg.append(layers[name]);
       }
@@ -411,41 +426,27 @@
         layers.rows.append(g);
         track(g, `ch:${ch.key}`, 60 + i * 80);
 
-        const lit = [g];
-        const count = leaves.length > 1 ? ' The ticks above the bar have more.' : '';
-        examine(g, () => highlight(lit, g, `Chapter · ${span}`, ch.name, `${ch.blurb || ''}${count}`.trim(), ch.more, (xs + xe) / 2),
+        // The details are listed in the lens rather than drawn: they have no single day to sit on, and
+        // a tick on a time axis would claim one. A detail's dates are left out when they are the chapter's own.
+        const info = {
+          kicker: ch.end ? `Chapter · ${span}` : `Now · ${span}`, title: ch.name, meta: ch.blurb || '', more: ch.more,
+          list: leaves.length > 1 ? leaves.map(l => [l.year && l.year !== span ? l.year : '', l.title]) : [],
+        };
+        if (!ch.end || !restLens) restLens = info; // the open chapter, or else the latest
+        examine(g, () => highlight([g], g, info, (xs + xe) / 2),
           `${ch.name}, ${span}. ${ch.blurb || ''}${leaves.length > 1 ? ` Includes ${leaves.map(l => l.title).join(', ')}.` : ''}`);
-
-        // Details are small ticks above the bar. Pointer users can poke them; keyboard and
-        // screen-reader users get the same list from the chapter itself, so they are not tab stops.
-        const gap = leaves.length ? (xe - xs) / leaves.length : 0;
-        leaves.forEach((leaf, j) => {
-          const lx = Math.round(xs + gap * (j + 0.5));
-          const len = 8 + Math.round(r() * 2) * 2;
-          const top = cy - 4 - len;
-          const hitW = Math.max(8, Math.min(16, gap));
-          const node = svgEl('g', { class: 'ch-leaf' });
-          node.append(
-            svgEl('rect', { class: 'tl-hit', x: Math.round(lx - hitW / 2), y: top - 6, width: Math.round(hitW), height: len + 8 }),
-            svgEl('rect', { class: 'leaf-stem', x: lx - 1, y: top, width: 2, height: len }),
-            svgEl('rect', { class: 'leaf-tip', x: lx - 2, y: top - 4, width: 4, height: 4 }));
-          layers.leaves.append(node);
-          lit.push(node);
-          track(node, `leaf:${ch.key}:${leaf.title}`, 220 + i * 80 + j * 30);
-          const show = () => highlight(lit, node, leaf.year || span, leaf.title, leaf.text || '', ch.more, lx);
-          node.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(); });
-          node.addEventListener('click', e => { e.stopPropagation(); show(); });
-        });
       });
 
-      /* Habits: dashed threads that started before the timeline does */
+      /* Habits with a personal best: dashed threads that started before the timeline does */
+      const since = `since before ${new Date(tStart).getUTCFullYear()}`;
+      const habitInfo = vine => ({ kicker: `Habit · ${since}`, title: vine.title, meta: vine.text || '', more: vine.more });
       const vineAt = {};
       vines.forEach((vine, i) => {
         const y = vTop + i * G.V_STEP;
         const g = svgEl('g', { class: 'tl-vine-g' });
         g.append(
           svgEl('rect', { class: 'tl-hit', x: 0, y: y - (G.compact ? 22 : 12), width: W, height: G.compact ? 28 : 24 }),
-          svgEl('line', { class: 'tl-vine-line', x1: X0, y1: y, x2: X1, y2: y, 'stroke-dasharray': HABIT_DASH[i % HABIT_DASH.length] }),
+          svgEl('line', { class: 'tl-vine-line', x1: X0, y1: y, x2: X1, y2: y, 'stroke-dasharray': HABIT_DASH }),
           // A small arrowhead at the left: the habit runs back past 2020.
           svgEl('path', { class: 'tl-vine-tail', d: `M${X0 - 6} ${y}l5 -4v8z` }),
           svgEl('text', G.compact ? { class: 'tl-vine-label', x: X0, y: y - 8 }
@@ -453,8 +454,7 @@
         layers.vines.append(g);
         vineAt[vine.label] = { y, g };
         track(g, `vine:${vine.label}`, 300 + i * 60);
-        examine(g, () => highlight([g, ...(g._marks || [])], g, 'Habit · since before 2020', vine.title, vine.text, vine.more),
-          `Habit: ${vine.title}. ${vine.text}`);
+        examine(g, () => highlight([g, ...(g._marks || [])], g, habitInfo(vine)), `Habit: ${vine.title}. ${vine.text}`);
       });
 
       /* Personal bests, pinned to their habit on the day */
@@ -472,9 +472,32 @@
         (vine.g._marks ||= []).push(g);
         track(g, `mark:${mark.vine}:${mark.date}`, 520 + i * 60);
         const when = fmtDate.format(date);
-        examine(g, () => highlight([vine.g, g], g, `Personal best · ${when}`, mark.title, mark.text || '', null, x),
-          `Personal best, ${when}: ${mark.title}. ${mark.text || ''}`);
+        const info = { kicker: `Personal best · ${when}`, title: mark.title, meta: mark.text || '' };
+        examine(g, () => highlight([vine.g, g], g, info, x), `Personal best, ${when}: ${mark.title}. ${mark.text || ''}`);
       });
+
+      /* Every habit, line or not, named in one sentence under the chart */
+      if (habits) {
+        habits.hidden = !allVines.length;
+        const words = allVines.map(vine => {
+          const info = habitInfo(vine);
+          const b = el('button', { type: 'button', class: 'tl-habit' }, vine.label);
+          const drawn = vineAt[vine.label];
+          examine(b, () => {
+            if (drawn) highlight([drawn.g, ...(drawn.g._marks || [])], drawn.g, info); else highlight([], b, info);
+            b.classList.add('on');
+          });
+          return b;
+        });
+        // Each word keeps its comma, so a line never starts with one.
+        habits.replaceChildren(`Kept up ${since}: `);
+        words.forEach((b, i) => {
+          const w = el('span', { class: 'nowrap' });
+          w.append(b, i < words.length - 1 ? ',' : '.');
+          habits.append(...(i ? [' ', w] : [w]));
+        });
+      }
+      clear();
 
       /* "Now" at the end of the axis: a blinking cursor */
       const nowG = svgEl('g', { class: 'tl-now', 'aria-hidden': 'true' });
@@ -501,13 +524,17 @@
     }
 
     /* Wiring that survives rebuilds */
-    const offTimeline = n => !svg.contains(n) && !lens.contains(n);
-    svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && offTimeline(e.relatedTarget)) clear(); });
-    lens.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && offTimeline(e.relatedTarget)) clear(); });
+    const zone = [svg, lens, habits].filter(Boolean);
+    const offTimeline = n => !zone.some(z => z.contains(n));
+    for (const z of zone) {
+      z.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && offTimeline(e.relatedTarget)) clear(); });
+    }
     lensMore.addEventListener('blur', e => { if (offTimeline(e.relatedTarget)) clear(); });
-    svg.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { clear(); document.activeElement?.blur?.(); }
-    });
+    for (const z of [svg, habits].filter(Boolean)) {
+      z.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { clear(); document.activeElement?.blur?.(); }
+      });
+    }
     lens.querySelector('.lens-close')?.addEventListener('click', clear);
     document.addEventListener('pointerdown', e => {
       if (lens.classList.contains('on') && offTimeline(e.target)) clear();
@@ -530,14 +557,6 @@
       },
       // What it is like outside where I am, for the walker: { wet, night }.
       weather(state) { walker.weather(state); },
-      replay() {
-        if (!items.length) return;
-        clear();
-        started = performance.now();
-        prep(items);
-        run(items);
-        walker.walk();
-      },
     };
   }
 
@@ -1404,7 +1423,6 @@
   buildFooters();
 
   const timeline = createTimeline(document.getElementById('timeline'), document.getElementById('lens'));
-  document.getElementById('replay')?.addEventListener('click', () => timeline.replay());
   const visitors = createVisitors(document.querySelector('[data-visitors]'));
   countVisit();
   const weather = createSky(state => timeline.weather(state));
