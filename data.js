@@ -33,6 +33,28 @@ window.SITE = {
     ['Thinking', 'Figuring out who I am and what I really want'],
   ],
 
+  // Festivals and solar terms. On one of these days (in `timeZone`, where I am) the Now box gets a
+  // "Today" line, and the little me on the timeline carries `hold`, one of `walker.props` below.
+  // Every other day, nothing changes. Preview any day with ?day=2026-12-22.
+  // - `sun`: a solar term, by the sun's longitude in degrees (270 = winter solstice). Worked out each
+  //   year by the page, so it never needs updating.
+  // - `on`: dates, as 'YYYY-MM-DD', or 'MM-DD' for every year. Lunar festivals move from year to year:
+  //   add next year's dates each December. (Browsers can reckon the lunar calendar themselves, but
+  //   they get it a day wrong when a new moon falls near midnight, as at the Lunar New Year of 2027.)
+  // - `more`: a page to link to, if the day has one. With '#/kitchen', the Kitchen page says what day it
+  //   is too, and `dish` (written as in `kitchen` below) gets a "Today" tag there.
+  occasions: {
+    timeZone: 'Asia/Shanghai',
+    list: [
+      { name: 'Winter Solstice', sun: 270, hold: 'dumpling', more: '#/kitchen', dish: 'Dumplings', text: 'the longest night of the year, and dumplings for dinner' },
+      { name: 'Laba Festival', on: ['2027-01-15'], hold: 'congee', text: 'a pot of Laba congee, and the countdown to the New Year begins' },
+      { name: 'Lunar New Year', on: ['2027-02-06'], hold: 'lantern', text: 'home, family, and far too much food' },
+      { name: 'Lantern Festival', on: ['2027-02-20'], hold: 'tangyuan', text: 'the first full moon of the year, and a bowl of tangyuan' },
+      { name: 'Dragon Boat Festival', on: ['2027-06-09'], hold: 'zongzi', text: 'zongzi, sticky rice wrapped in bamboo leaves' },
+      { name: 'Mid-Autumn Festival', on: ['2027-09-15'], hold: 'mooncake', text: 'mooncakes, and the fullest moon of the year' },
+    ],
+  },
+
   // The portrait card at the top of the front page. 64 × 64, "#" = ink, "." = paper.
   avatar: {
     title: 'Head chef',
@@ -111,8 +133,17 @@ window.SITE = {
   // `eye` is the pixel [across, down] that shuts when it blinks, and when it dozes off at night.
   // `umbrella` goes up when it is raining or snowing at `weather` above: `at` is where its top left sits,
   // counted from the sprite's top left (so above the head is negative). Remove either to go without.
+  // `props` are what it carries on the days in `occasions` above, drawn the same way, held in front.
   walker: {
     eye: [6, 8],
+    props: {
+      dumpling: { at: [10, 9], rows: ['...###...', '..#o#o#..', '.#o#o#o#.', '#ooooooo#', '.#######.'] },
+      congee: { at: [10, 8], rows: ['..#..#.', '...#..#', '..#..#.', '#######', '#ooooo#', '.#ooo#.', '..###..'] },
+      lantern: { at: [12, 7], rows: ['...#...', '.#####.', '#o#o#o#', '#o#o#o#', '.#####.', '...#...', '..#.#..'] },
+      tangyuan: { at: [10, 10], rows: ['.##.##.', '#oo#oo#', '#######', '#ooooo#', '.#ooo#.', '..###..'] },
+      zongzi: { at: [10, 9], rows: ['...#...', '..#o#..', '.#ooo#.', '#######', '#ooooo#', '#######'] },
+      mooncake: { at: [10, 10], rows: ['.#####.', '#o#o#o#', '##ooo##', '#o###o#', '##ooo##', '.#####.'] },
+    },
     umbrella: {
       at: [-2, -5],
       rows: [

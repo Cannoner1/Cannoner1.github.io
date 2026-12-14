@@ -80,6 +80,55 @@
   const PAGE_NAME = Object.fromEntries(PAGES.map(([k, v]) => [`#/${k}`, v]));
 
 
+  /* ───────── Today: festivals and solar terms (SITE.occasions) ─────────
+   * Worked out once, when the page loads, by the date where I am rather than where the visitor is.
+   * ?day=2026-12-22 pretends it is that day. */
+
+  // The wall-clock time in `tz` at `ms`, as if it were UTC (so differences give the zone's offset).
+  function wallClock(ms, tz) {
+    const parts = {};
+    const fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric',
+    });
+    for (const { type, value } of fmt.formatToParts(new Date(ms))) parts[type] = +value;
+    return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+  }
+
+  // The sun's apparent longitude along the ecliptic, in degrees, at `ms`. Good to about 0.01°,
+  // a quarter of an hour of the sun's travel: enough to put a solar term on the right day.
+  function sunLongitude(ms) {
+    const n = ms / 864e5 + 2440587.5 - 2451545;
+    const g = (357.528 + 0.9856003 * n) * Math.PI / 180;
+    const L = 280.460 + 0.9856474 * n + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g);
+    return ((L % 360) + 360) % 360;
+  }
+
+  function occasionToday() {
+    const cfg = SITE.occasions;
+    if (!cfg || !Array.isArray(cfg.list) || !cfg.list.length) return null;
+    let tz = cfg.timeZone;
+    try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { tz = undefined; }
+
+    const asked = new URLSearchParams(location.search).get('day');
+    let day;   // 'YYYY-MM-DD'
+    if (asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && !Number.isNaN(Date.parse(asked))) day = asked;
+    else day = new Date(wallClock(Date.now(), tz)).toISOString().slice(0, 10);
+
+    // When that day starts and ends where I am, for the solar terms.
+    const noonUTC = Date.parse(`${day}T12:00:00Z`);
+    const start = Date.parse(`${day}T00:00:00Z`) - (wallClock(noonUTC, tz) - noonUTC);
+    const a = sunLongitude(start), b = sunLongitude(start + 864e5);
+    const turn = deg => ((deg % 360) + 360) % 360;
+    const sunCrosses = deg => { const r = turn(deg - a); return r > 0 && r <= turn(b - a); };
+
+    return cfg.list.find(o => o && o.name && (
+      (Number.isFinite(o.sun) && sunCrosses(o.sun))
+      || [].concat(o.on || []).some(d => d === day || d === day.slice(5))
+    )) || null;
+  }
+  const OCCASION = occasionToday();
+
+
   /* ───────── The timeline (home) ───────── */
 
   // 1-bit fills: [id, tile size, ink rects]. Mirrors .pat-0 … .pat-5 in styles.css.
@@ -122,14 +171,19 @@
   const HEADROOM = 5;                  // rows kept clear above the head, for the "z" (and most umbrellas)
   const ZED = ['####', '..#.', '.#..', '####']; // "z", drawn above the head while asleep
   const ZED_AT = [8, -5];              // its top left, in the sprite's pixels (never mirrored: a z stays a z)
-  function createWalker(sprite) {
+  // `hold` names one of the sprite's `props`, carried in front of it all day (see SITE.occasions).
+  function createWalker(sprite, hold) {
     const frames = (sprite && Array.isArray(sprite.frames) ? sprite.frames : []).filter(f => Array.isArray(f) && f.length);
     const w = frames.length ? Math.max(...frames.flat().map(r => r.length)) * WALK_PX : 0;
     const h = frames.length ? Math.max(...frames.map(f => f.length)) * WALK_PX : 0;
     const eye = frames.length && Array.isArray(sprite.eye) && sprite.eye.every(Number.isFinite) ? sprite.eye : null;
     const cover = frames.length && sprite.umbrella && Array.isArray(sprite.umbrella.rows) && sprite.umbrella.rows.length ? sprite.umbrella : null;
     const coverAt = cover && Array.isArray(cover.at) && cover.at.every(Number.isFinite) ? cover.at : [0, -HEADROOM];
-    const room = Math.max(eye ? HEADROOM : 0, cover ? -coverAt[1] : 0, 0) * WALK_PX;
+    const prop = frames.length && hold && sprite.props && sprite.props[hold];
+    const carried = prop && Array.isArray(prop.rows) && prop.rows.length && Array.isArray(prop.at) && prop.at.every(Number.isFinite) ? prop : null;
+    // How far a prop sticks out in front, so it stops short of the "now" cursor all the same.
+    const reach = carried ? Math.max(0, (carried.at[0] + Math.max(...carried.rows.map(r => r.length))) * WALK_PX - w) : 0;
+    const room = Math.max(eye ? HEADROOM : 0, cover ? -coverAt[1] : 0, carried ? -carried.at[1] : 0, 0) * WALK_PX;
     let node = null, poses = [], lid = null, brolly = null, zed = null, from = 0, to = 0, feet = 0;
     // `p` is where it stands and `goal` where it is headed, both as a share of the way from `from` to `to`.
     let shown = false, p = 1, goal = 1, facing = 1, walked = 0, ms = 0, raf = 0, last = 0;
@@ -216,7 +270,7 @@
       // Called by each build: where the axis runs and where its feet go, in the SVG's units.
       mount(layer, x0, x1, y) {
         if (!frames.length) return;
-        from = x0; to = x1 - w; feet = y;
+        from = x0; to = x1 - w - reach; feet = y;
         // The whole axis takes this long. Faster across a wide timeline, but never a sprint or a crawl.
         ms = clamp(Math.max(0, to - from) / 160, 2.5, 5) * 1000;
         node = svgEl('g', { class: 'tl-me', 'aria-hidden': 'true', 'shape-rendering': 'crispEdges' });
@@ -226,6 +280,7 @@
         lid = eye ? svgEl('rect', { class: 'tl-me-paper', x: eye[0] * WALK_PX, y: eye[1] * WALK_PX, width: WALK_PX, height: WALK_PX / 2 }) : null;
         brolly = cover ? bitmap(cover.rows, coverAt[0], coverAt[1]) : null;
         if (lid) node.append(lid);
+        if (carried) node.append(bitmap(carried.rows, carried.at[0], carried.at[1]));
         if (brolly) node.append(brolly);
         zed = bitmap(ZED, ZED_AT[0], ZED_AT[1]);
         zed.setAttribute('class', 'tl-me tl-me-zed');
@@ -268,7 +323,7 @@
     let stripTimer = 0;
     let goTimer = 0;         // the walker sets off only once the pointer has settled on something
     const seen = new Set();  // keys already revealed once
-    const walker = createWalker(SITE.walker);
+    const walker = createWalker(SITE.walker, OCCASION && OCCASION.hold);
 
     const lensK = lens.querySelector('.lens-kicker');
     const lensT = lens.querySelector('.lens-title');
@@ -581,6 +636,17 @@
         row.append(el('dt', {}, label), el('dd', {}, text));
         return row;
       }));
+      // On a festival or solar term, a line about it (just above the weather, which is added later).
+      if (OCCASION) {
+        const row = el('div');
+        const dd = el('dd', {}, `${OCCASION.name}: ${OCCASION.text || ''}`.replace(/: $/, ''));
+        if (OCCASION.more) {
+          dd.append(' ');
+          dd.append(el('a', { href: OCCASION.more }, `${PAGE_NAME[OCCASION.more] || 'More'} →`));
+        }
+        row.append(el('dt', {}, 'Today'), dd);
+        list.append(row);
+      }
     }
     const stamp = SITE.updated ? `Updated ${SITE.updated}` : '';
     for (const n of document.querySelectorAll('[data-updated]')) n.textContent = stamp;
@@ -618,13 +684,35 @@
         ['Buns and bread', data.pastries],
         ['Dumplings and wontons', data.filled],
       ].filter(([, list]) => (list || []).length);
+      // On a festival with a dish of its own (SITE.occasions), the page says so up top and marks the dish,
+      // so following "Kitchen →" from the Now box lands on something.
+      const dish = OCCASION && OCCASION.dish;
       const nodes = groups.map(([title, list]) => {
         const section = el('section', { class: 'kitchen-group' });
         const ul = el('ul');
-        for (const item of list) ul.append(el('li', {}, item));
+        for (const item of list) {
+          const li = el('li', {}, item);
+          if (dish && item === dish) li.append(' ', el('span', { class: 'kitchen-today' }, 'Today'));
+          ul.append(li);
+        }
         section.append(el('h3', {}, title), ul);
         return section;
       });
+      // The little kitchen: a picture beside the lists, unframed so it does not read as another list.
+      // The caption goes above, so the counter stands on the same line as the bottom of the lists.
+      // Filled in by createStoveCard.
+      if (window.createStove && groups.length) {
+        const card = el('figure', { class: 'kitchen-stove', 'data-stove': '' });
+        const caption = el('figcaption');
+        caption.append('On the stove: ', el('span', { class: 'stove-dish' }));
+        card.append(caption, el('canvas', { 'aria-hidden': 'true' }));
+        nodes.push(card);
+      }
+      if (OCCASION && OCCASION.more === '#/kitchen') {
+        const today = el('p', { class: 'kitchen-favorite' });
+        today.append(el('span', { class: 'mono' }, 'Today'), document.createTextNode(`${OCCASION.name}: ${OCCASION.text || ''}`.replace(/: $/, '')));
+        nodes.unshift(today);
+      }
       if (data.favoriteFilling) {
         const favorite = el('p', { class: 'kitchen-favorite' });
         favorite.append(el('span', { class: 'mono' }, 'Favorite filling'), document.createTextNode(data.favoriteFilling));
@@ -1251,6 +1339,41 @@
   }
 
 
+  /* ───────── the little kitchen (stove.js) ─────────
+   * Each time the Kitchen page opens, the little me cooks one dish from SITE.kitchen, picked at random
+   * (never the same one twice running). On a festival with a dish (SITE.occasions), it cooks that. */
+  function createStoveCard() {
+    const card = document.querySelector('[data-stove]');
+    if (!card || !window.createStove) return { setActive() {} };
+    const stove = window.createStove(card.querySelector('canvas'), SITE.walker);
+    const caption = card.querySelector('.stove-dish');
+    const data = SITE.kitchen || {};
+    // How each dish is made, from which list it is in and what it is called.
+    const menu = [
+      ...(data.dishes || []).map(d => [d, /soup|stew|broth/i.test(d) ? 'pot' : 'wok']),
+      ...(data.pastries || []).map(d => [d, /loa(f|ves)|bread|cake|cookie/i.test(d) ? 'oven' : 'steamer']),
+      ...(data.filled || []).map(d => [d, /wonton/i.test(d) ? 'wontons' : 'dumplings']),
+    ];
+    // ?cook=wok (or pot, steamer, oven, dumplings, wontons) previews one way of cooking.
+    const asked = new URLSearchParams(location.search).get('cook');
+    const preview = menu.find(([, how]) => how === asked);
+    let shown = null, open = false;
+    return {
+      setActive(on) {
+        if (on && !open && menu.length) {
+          const festive = preview || (OCCASION && OCCASION.dish && menu.find(([d]) => d === OCCASION.dish));
+          const choices = menu.length > 1 ? menu.filter(m => m !== shown) : menu;
+          shown = festive || choices[Math.floor(Math.random() * choices.length)];
+          caption.textContent = shown[0];
+          stove.cook(shown[1]);
+        }
+        open = !!on;
+        stove.setActive(on);
+      },
+    };
+  }
+
+
   /* ───────── weather ─────────
    * The sky over the front page follows the weather where I am (SITE.weather), from Open-Meteo,
    * and the Now box says what it is. Fresh for 30 minutes; after that the last reading is still drawn
@@ -1424,6 +1547,7 @@
 
   const timeline = createTimeline(document.getElementById('timeline'), document.getElementById('lens'));
   const visitors = createVisitors(document.querySelector('[data-visitors]'));
+  const stove = createStoveCard();
   countVisit();
   const weather = createSky(state => timeline.weather(state));
 
@@ -1443,6 +1567,7 @@
     document.title = TITLES[name];
     if (name === '') timeline.show(); else timeline.reset();
     visitors.setActive(name === 'visitors');
+    stove.setActive(name === 'kitchen');
     weather.setActive(name === '');
     if (!first) {
       window.scrollTo(0, 0);

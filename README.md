@@ -9,7 +9,7 @@ A small personal index drawn in 1-bit: black ink on white paper, or white on bla
 - **Timeline.** An interactive chart of chapters, habits and personal bests since 2020. A little pixel me walks along it and goes to stand at whatever you point at. It blinks, puts up an umbrella when it is raining or snowing where I am, and dozes off at night.
 - **Now.** What I'm reading, baking, riding and thinking about, plus the live weather where I am.
 - **Sky.** The top of the front page shows the current weather in my city as pixel rain, drizzle, snow, fog, clouds, thunderstorms, or stars on a clear night. Data comes from [Open-Meteo](https://open-meteo.com/).
-- **Reading, Kitchen, Chapters.** A bookshelf, recipes I make, and where I've been.
+- **Reading, Kitchen, Chapters.** A bookshelf, recipes I make, and where I've been. On the Kitchen page the little me cooks one of the dishes, picked at random each visit: tossing a wok, stirring soup, steaming buns, baking bread, or making dumplings.
 - **Visitors.** A dot-matrix globe of where visitors come from, with a live visit counter.
 - A pixel-art portrait, a dark mode switch, and support for reduced motion.
 
@@ -23,6 +23,7 @@ You're welcome to use this as the starting point for your own homepage.
 2. Replace my content with yours. Almost everything personal lives in [`data.js`](data.js):
    - `SITE`: your name, links, the Now box, the portrait, the little walker on the timeline, books and recipes.
    - `SITE.weather`: your city and its coordinates. Remove it to turn the sky off.
+   - `SITE.occasions`: festivals and solar terms. On those days the Now box gets a "Today" line and the walker carries something (a dumpling on the winter solstice, a mooncake at Mid-Autumn). Lunar festivals move each year, so add next year's dates each December. Remove it to go without.
    - `SITE.visitors.endpoint`: leave this empty. The page then shows made-up sample data and sends nothing anywhere. (My counter runs on a separate Cloudflare Worker that isn't part of this repo.)
    - `LIFE`: the chapters, habits and personal bests on the timeline.
 
@@ -32,6 +33,10 @@ You're welcome to use this as the starting point for your own homepage.
 To try it locally, run any static file server, for example `python3 -m http.server`, then open http://localhost:8000.
 
 To preview each kind of sky, add `?weather=` to the URL with one of: `rain`, `drizzle`, `heavy-rain`, `snow`, `heavy-snow`, `storm`, `fog`, `cloudy`, `overcast`, `clear-night`. The walker follows the preview too: an umbrella in rain or snow, and asleep after a few seconds of standing still under `clear-night`.
+
+To preview a way of cooking on the Kitchen page, add `?cook=` with one of: `wok`, `pot`, `steamer`, `oven`, `dumplings`, `wontons`, for example `/?cook=oven#/kitchen`.
+
+To preview a festival, add `?day=` with a date, for example `?day=2026-12-22` for the winter solstice.
 
 ## Credit
 

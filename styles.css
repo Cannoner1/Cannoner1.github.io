@@ -298,6 +298,12 @@ a:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .kitchen-group li { position: relative; padding-left: 16px; font-size: 14px; }
 .kitchen-group li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; background: var(--ink); }
 .kitchen-favorite { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.kitchen-today { margin-left: 4px; padding: 1px 5px 0; background: var(--ink); color: var(--paper); font: 400 10px/1.4 var(--pixel); text-transform: uppercase; vertical-align: 1px; }
+/* The little kitchen (stove.js): a 72 × 40 picture at 3 px a pixel, never smoothed. */
+/* No frame: it sits at the foot of its cell, caption above, so its floor lines up with the bottom of the lists. */
+.kitchen-stove { margin: 0; align-self: end; display: flex; flex-direction: column; align-items: center; }
+.kitchen-stove canvas { display: block; width: 216px; height: 120px; margin-bottom: -3px; image-rendering: pixelated; } /* the floor is 3 px above its foot */
+.kitchen-stove figcaption { margin-bottom: 10px; max-width: 216px; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .kitchen-favorite .mono { padding: 2px 7px 1px; border: 2px solid var(--ink); font: 400 11px/1.4 var(--pixel); text-transform: uppercase; color: var(--ink); }
 
 /* ── Visitors ── */
