@@ -10,7 +10,7 @@ window.SITE = {
   links: {
     email: 'xinruizhou2002@gmail.com',
     linkedin: '',
-    x: '',
+    x: 'https://x.com/XinruiZh',
   },
 
   // The Visitors page, backed by the visit counter (a Cloudflare Worker; code in ../counter).
@@ -252,10 +252,10 @@ window.LIFE = {
       ],
     },
     {
-      key: 'founding', name: 'AI startup', start: '2024-07-01', end: '2024-12-31', span: 'Jul – Dec 2024', more: '#/work',
+      key: 'founding', name: 'Founding', start: '2024-07-01', end: '2024-12-31', span: 'Jul – Dec 2024', more: '#/work',
       blurb: 'I co-founded a startup building consumer apps on top of large language models.',
       page: {
-        label: '2024', title: 'A startup I co-founded', when: 'Jul – Dec 2024',
+        label: '2024', title: 'Founding a startup', when: 'Jul – Dec 2024',
         text: 'A short, intense run building consumer apps on top of large language models with a small team. It taught me a lot about pace, uncertainty, and how fast an idea changes once real people start using it.',
       },
       leaves: [
@@ -276,14 +276,25 @@ window.LIFE = {
     },
     {
       // Kept deliberately vague: no company names, no projects.
-      key: 'now', name: 'Product & operations', start: '2025-07-01', end: 'now', span: 'Jul 2025 – now', more: '#/work',
-      blurb: 'Operations, product, and developer relations at AI startups.',
+      key: 'ops', name: 'Operations & DevRel', start: '2025-07-01', end: '2026-12-17', span: 'Jul 2025 – Dec 2026', more: '#/work',
+      blurb: 'Operations and developer relations at an AI startup.',
       page: {
-        label: '2025–now', title: 'Product & operations', when: 'Jul 2025 – now',
-        text: 'Operations, product, and developer relations at AI startups.',
+        label: '2025–2026', title: 'Operations & DevRel', when: 'Jul 2025 – Dec 2026',
+        text: 'Operations and developer relations at an AI startup.',
       },
       leaves: [
-        { title: 'Operations, product, and DevRel', year: 'Jul 2025 – now', text: 'A mix of operations, product, and developer relations at AI startups.' },
+        { title: 'Operations and DevRel', year: 'Jul 2025 – Dec 2026', text: 'Mostly operations, with developer relations alongside, at an AI startup.' },
+      ],
+    },
+    {
+      key: 'now', name: 'Product manager', start: '2026-12-18', end: 'now', span: 'Dec 2026 – now', more: '#/work',
+      blurb: 'Working as a product manager, with DevRel on the side.',
+      page: {
+        label: '2026–now', title: 'Product manager', when: 'Dec 2026 – now',
+        text: 'Working as a product manager, with developer relations on the side.',
+      },
+      leaves: [
+        { title: 'Product manager, DevRel on the side', year: 'Dec 2026 – now', text: 'Working as a product manager, and doing developer relations on the side.' },
       ],
     },
   ],
