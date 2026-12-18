@@ -1,15 +1,15 @@
-# Xinrui Zhou
+# Ziwen Li
 
-My personal homepage: **https://xinrui-z.github.io**
+My personal homepage: **https://cannoner1.github.io**
 
 A small personal index drawn in 1-bit: black ink on white paper, or white on black in dark mode. Tones come from dither patterns instead of grays, like an old monochrome screen.
 
 ## What's on it
 
-- **Timeline.** An interactive chart of chapters, habits and personal bests since 2020. A little pixel me walks along it and goes to stand at whatever you point at. It blinks, puts up an umbrella when it is raining or snowing where I am, and dozes off at night.
-- **Now.** What I'm reading, baking, riding and thinking about, plus the live weather where I am.
+- **Timeline.** An interactive chart of chapters, habits and personal bests since 2021. A little pixel me walks along it and goes to stand at whatever you point at. It blinks, puts up an umbrella when it is raining or snowing where I am, and dozes off at night.
+- **Now.** What I'm learning, building and playing, plus the live weather where I am.
 - **Sky.** The top of the front page shows the current weather in my city as pixel rain, drizzle, snow, fog, clouds, thunderstorms, or stars on a clear night. Data comes from [Open-Meteo](https://open-meteo.com/).
-- **Reading, Kitchen, Chapters.** A bookshelf, recipes I make, and where I've been. On the Kitchen page the little me cooks one of the dishes, picked at random each visit: tossing a wok, stirring soup, steaming buns, baking bread, or making dumplings.
+- **Reading and Chapters.** A bookshelf of Linux and kernel books, and where I've been. (The code also still supports an optional Kitchen page with a little cooking animation.)
 - **Visitors.** A dot-matrix globe of where visitors come from, with a live visit counter.
 - A pixel-art portrait, a dark mode switch, and support for reduced motion.
 
@@ -40,18 +40,12 @@ To preview a festival, add `?day=` with a date, for example `?day=2026-12-22` fo
 
 ## Credit
 
-If you build on this, please credit it with a link back. A line in your footer or README is plenty:
-
-```
-Design based on xinrui-z.github.io by Xinrui Zhou (https://github.com/xinrui-z/xinrui-z.github.io)
-```
-
-And if you like it, a ⭐ on [this repo](https://github.com/xinrui-z/xinrui-z.github.io) would make my day.
+Design based on [xinrui-z.github.io](https://github.com/xinrui-z/xinrui-z.github.io) by Xinrui Zhou.
 
 ## License
 
 The code is released under the [MIT License](LICENSE). Keep the copyright notice in your copy.
 
-The fonts in [`fonts`](fonts) are not mine and are not under the MIT License: IBM Plex Mono, Jersey 15, Pixelify Sans and Silkscreen are each under the SIL Open Font License, included as [`fonts/OFL.txt`](fonts/OFL.txt).
+The fonts in [`fonts`](fonts) are not covered by the MIT License: IBM Plex Mono, Jersey 15, Pixelify Sans and Silkscreen are each under the SIL Open Font License, included as [`fonts/OFL.txt`](fonts/OFL.txt).
 
-My personal content is not part of that license and stays mine. That covers my writing, the details in `data.js`, the pixel portrait and walker, and `og.png`. Please replace it with your own.
+The personal content in this site (text, the details in `data.js`, and `og.png`) is not part of that license.

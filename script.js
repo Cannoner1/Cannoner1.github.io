@@ -1,10 +1,10 @@
-/* Xinrui Zhou — a personal index, drawn as a 1-bit timeline.
+/* Ziwen Li — a personal index, drawn as a 1-bit timeline.
  * No build step, no dependencies. */
 (() => {
   'use strict';
 
   const SITE = window.SITE || {};
-  const USER = SITE.github || 'xinrui-z';
+  const USER = SITE.github || 'Cannoner1';
   const NS = 'http://www.w3.org/2000/svg';
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -73,7 +73,6 @@
   const PAGES = [
     ['about', 'About'],
     ['reading', 'Reading'],
-    ['kitchen', 'Kitchen'],
     ['work', 'Chapters'],
     ['visitors', 'Visitors'],
   ];
@@ -672,7 +671,7 @@
         const item = el('article', { class: 'reading-entry' });
         item.append(el('h3', {}, book.title));
         if (book.original) item.append(el('p', { class: 'reading-original', lang: 'zh' }, book.original));
-        item.append(el('p', { class: 'reading-author' }, book.author));
+        if (book.author) item.append(el('p', { class: 'reading-author' }, book.author));
         if (book.note) item.append(el('p', { class: 'reading-note' }, book.note));
         return item;
       }));
