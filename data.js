@@ -252,10 +252,10 @@ window.LIFE = {
       ],
     },
     {
-      key: 'founding', name: 'Founding', start: '2024-07-01', end: '2024-12-31', span: 'Jul – Dec 2024', more: '#/work',
-      blurb: 'I co-founded a startup building consumer apps on top of large language models.',
+      key: 'founding', name: 'Co-founder', start: '2024-07-01', end: '2024-12-31', span: 'Jul – Dec 2024', more: '#/work',
+      blurb: 'Co-founded a startup building consumer apps on top of large language models.',
       page: {
-        label: '2024', title: 'Founding a startup', when: 'Jul – Dec 2024',
+        label: '2024', title: 'Co-founder', when: 'Jul – Dec 2024',
         text: 'A short, intense run building consumer apps on top of large language models with a small team. It taught me a lot about pace, uncertainty, and how fast an idea changes once real people start using it.',
       },
       leaves: [
@@ -267,7 +267,7 @@ window.LIFE = {
       key: 'pause', name: 'Time off', start: '2025-01-01', end: '2025-06-30', span: 'Jan – Jun 2025', more: '#/work',
       blurb: 'Six months off to rest, reflect, and reset.',
       page: {
-        label: '2025', title: 'A pause', when: 'Jan – Jun 2025',
+        label: '2025', title: 'Time off', when: 'Jan – Jun 2025',
         text: 'Six months off after the startup, to rest, reflect, and see what still mattered once things got quiet.',
       },
       leaves: [
